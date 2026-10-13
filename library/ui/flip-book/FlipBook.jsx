@@ -38,10 +38,11 @@ export default function FlipBook({
 
   // 调用方十有八九会内联写 images={[...]},每次渲染都是新数组。
   // 直接把它当依赖会 effect → setState → effect 转不停,所以按内容取键。
+  // 用到的三个字段都得进键 —— 漏了 alt 的话,只改替代文字会被这层缓存吞掉,页面上一直是旧的。
   const items = useMemo(
     () => images.map((it) => (typeof it === 'string' ? { src: it } : { ...it })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [images.map((it) => (typeof it === 'string' ? it : `${it.src}#${it.spread}`)).join('|')],
+    [JSON.stringify(images.map((it) => (typeof it === 'string' ? it : [it.src, it.spread, it.alt])))],
   )
 
   // ── 图片尺寸:挂载前只创建 Image 读 naturalSize,不渲染 ──────────────
