@@ -27,6 +27,7 @@ export const REPOS = {
   yorha: 'https://github.com/yorhagengyue/yorha-a2-team',
   bookshelf: null, // 本地 Desktop/书架轮播,已 git init,未推远端
   flipbook: null, // 本地 Desktop/翻页书,已 git init,未推远端
+  library: 'https://github.com/toffemoon/toffeemoon-components', // 直接写在这个仓库里的件,原始仓库就是它自己
 }
 
 export const CATEGORIES = [
@@ -258,7 +259,7 @@ export const COMPONENTS = [
   },
 
   {
-    slug: 'flip-book', cat: 'ui', name: '翻页书',
+    slug: 'flip-book', cat: 'ui', name: '翻页书 A',
     from: '翻页书', repo: 'flipbook', owner: 'self',
     deps: [],
     preview: null,
@@ -270,6 +271,24 @@ export const COMPONENTS = [
       '组件根节点 overflow: clip 是必须的:掀起的纸伸到书本外面会算进祖先的可滚动区域,页面长出滚动条 → 容器变窄 → ResizeObserver 重排,拖一下缩一次。',
       '拖动时每帧只改 3 个元素的 transform / clip-path / background-image,直接操作 DOM ref 不过 React state。翻完那一帧推进页码、换内容、重置变换必须在同一个 rAF 里(flushSync),拆两帧会闪。',
       '库里第一个不从别处收编、直接为组件库写的件。fold.js / paginate.js 是纯函数,原项目里有 57 条 vitest 单测(含「书脊永不被掀起」的网格不变量),这边没有 test runner 所以没搬。',
+    ],
+  },
+
+  {
+    slug: 'flip-book-b', cat: 'ui', name: '翻页书 B',
+    from: '组件库', repo: 'library', owner: 'self',
+    deps: [],
+    preview: null,
+    desc: '一本摊开的硬页书。中间是当前跨页,没看的和看过的在两侧后方一级一级排开,翻页是整张硬页绕书脊转过去。DOM 加 CSS 透视,不上 WebGL。',
+    notes: [
+      '观感参考 iPad 上 Paper 的本子翻页界面(一段录屏),代码从零写。和翻页书 A 是两套几何 —— A 是平面上折角,B 是硬页绕轴转加叠页 —— 只共用「图片怎么排成跨页」那一个纯函数。',
+      '后面的页不是绕书脊辐射的扇形。从录屏里量:最外一层的外沿离书脊 1.8 个页宽,一张宽 1 的硬页绕书脊转不出这个距离。它们是平移加后退(每层外移 0.21、后退 0.39 个页宽),只有正在翻的那张是旋转。',
+      '整本书只有一个自由度:进度 p,可以是小数。每张硬页拿自己的序号减 p,由纯函数 leafPose 算出转角、外移、后退、露哪一面、谁挡谁。所以拖着翻和点一下翻是同一套东西,没有「动画状态」要维护。',
+      '每张硬页自己带 perspective(),不用 preserve-3d。所有硬页用同一个盒子和同一个 transform-origin,各自的 perspective() 就是同一个镜头;遮挡由 z-index 手排。这本书里所有页互不穿插,用不上浏览器的 3D 排序,而那正是 Safari 上最容易闪的地方。附带的好处是根节点可以 overflow: clip。',
+      '当前页退到第一层的那段过渡只占半程。匀速走的话翻到一半时左右两页各往外挪了半格,而正在翻的那张恰好立成 90°、从正面看只剩一条线,书脊处会裂开一道缝。错开之后前半程新页先滑到书脊、后半程旧页才退下去,两段挪动都躲在翻的那张后面。',
+      '页宽是反推的:footprint 先算出这套参数下最宽会画到多远、立起来的那张最高放大几倍,再从容器尺寸倒推页宽,所以叠页和翻到 90° 的那张都不会出框。页数很多时超过 stackSize 的层挤进最后一格(指数逼近,衔接处速度不变)。',
+      'page 接受小数:整数播动画过去,小数直接摆成翻到一半的样子。演示台 preview.html?p=3.5#/flip-book-b 用的就是它 —— 「翻到一半长什么样」没法靠等动画播到一半去截图,后台标签页里动画帧是停的。',
+      '库里第一个带单测的件:单测在 tests/flip-book-b/,npm test 跑(Node 自带 runner,没加依赖)。测试放在仓库根而不是 library/ 下,因为目录站把 library/ 里的东西全部当组件源码展示。',
     ],
   },
   {
